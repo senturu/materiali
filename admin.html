@@ -64,7 +64,7 @@ small{color:#6a6264}code{background:#eee;padding:1px 4px;border-radius:4px}
  <h2 id="edt">Materiale</h2>
  <label>Titolo</label><input id="mt" type="text">
  <div class="g2"><div><label>Categoria</label><input id="mc" type="text" placeholder="es. Commerciale"></div>
- <div><label>Nome pagina sul sito del CF</label><input id="mp" type="text" placeholder="es. investi2026"></div></div>
+ <div><label>Nome pagina sul sito del CF</label><input id="mp" type="text" placeholder="es. investi2026 — oppure / per la home"><small>Scrivi <b>/</b> per puntare alla home page del sito del CF (nessuna pagina specifica).</small></div></div>
  <label>Descrizione (nell’elenco materiali)</label><textarea id="md"></textarea>
 
  <h2 style="margin-top:18px">Tipo di materiale</h2>
@@ -223,7 +223,7 @@ function openEd(m,idx){
   if(typeof E.m.qr.label!=='object') E.m.qr.label=E.m.qr.label?DEFQ.label:{l1:'',addr:false,color:'#FFFFFF',size:5.8};
   const q=E.m.qr; q.covers=q.covers||[]; if(!E.m.msgs||!E.m.msgs.length) E.m.msgs=[{l:'Messaggio',t:E.m.msg||''}];
   $('ed').style.display='block'; $('edt').textContent=m?('Modifica: '+m.title):'Nuovo materiale';
-  $('mt').value=E.m.title; $('mc').value=E.m.cat||''; $('mp').value=E.m.page||''; $('md').value=E.m.desc||''; for(let i=0;i<3;i++){ const x=E.m.msgs[i]||{l:'',t:''}; $('ml'+i).value=x.l||''; $('mm'+i).value=x.t||''; } $('dm').value='qr';
+  $('mt').value=E.m.title; $('mc').value=E.m.cat||''; $('mp').value=m?(E.m.page||'/'):(E.m.page||''); $('md').value=E.m.desc||''; for(let i=0;i<3;i++){ const x=E.m.msgs[i]||{l:'',t:''}; $('ml'+i).value=x.l||''; $('mm'+i).value=x.t||''; } $('dm').value='qr';
   $('mf').value=''; $('cv').value=''; $('pdfnow').textContent=m?('(attuale: '+m.pdf+')'):'(obbligatorio)'; $('qp').value=(q.page||0)+1;
   $('cb').value=q.boxColor; $('cd').value=q.dark; $('l1').value=q.label.l1||''; $('la').checked=!!q.label.addr; $('lc').value=q.label.color||'#FFFFFF'; $('ls').value=q.label.size||5.8; $('lg').value=q.label.gap!=null?q.label.gap:13; $('lh').value=q.label.lead||10.5; $('lx').value=q.label.dx||0;
   $('mk').value=E.m.kind==='print'?'print':'digital';
@@ -305,11 +305,11 @@ $('snap').onclick=()=>{ if(!pg.pdfDoc||!E) return; const q=E.m.qr, ctx=$('pc').g
   const side=Math.max(maxx-minx+1,maxy-miny+1)/k, cx=(x0+(minx+maxx+1)/2)/k, cy=(y0+(miny+maxy+1)/2)/k, box=side;
   setBox(cx-box/2,cy-box/2,box); autoColors(); L2('Riquadro agganciato al QR esistente: controlla con l\u2019anteprima.'); };
 $('cb').oninput=()=>E.m.qr.boxColor=$('cb').value; $('cd').oninput=()=>E.m.qr.dark=$('cd').value;
-function collect(){ const m=E.m, q=m.qr; m.title=$('mt').value.trim(); m.cat=$('mc').value.trim(); m.page=$('mp').value.trim().replace(/^\/+/,''); m.desc=$('md').value.trim(); m.msgs=[0,1,2].map(i=>({l:$('ml'+i).value.trim(),t:$('mm'+i).value.trim()})).filter(x=>x.t).map((x,i)=>({l:x.l||('Messaggio '+(i+1)),t:x.t}));
+function collect(){ const m=E.m, q=m.qr; m.title=$('mt').value.trim(); m.cat=$('mc').value.trim(); const rawp=$('mp').value.trim(); m.page=rawp.replace(/^\/+/,''); m.desc=$('md').value.trim(); m.msgs=[0,1,2].map(i=>({l:$('ml'+i).value.trim(),t:$('mm'+i).value.trim()})).filter(x=>x.t).map((x,i)=>({l:x.l||('Messaggio '+(i+1)),t:x.t}));
   m.kind=$('mk').value; if(m.kind!=='print' && !m.msgs.length) throw new Error('Scrivi almeno un messaggio WhatsApp.'); m.msg=m.msgs[0]?m.msgs[0].t:'';
   const pb=pubFromForm(); if(pb.from&&pb.until&&Date.parse(pb.until)<=Date.parse(pb.from)) throw new Error('La data di fine pubblicazione deve essere dopo quella di inizio.'); m.pub=pb;
   q.page=(+$('qp').value||1)-1; q.label={l1:$('l1').value.trim(),addr:$('la').checked,color:$('lc').value,size:+$('ls').value||5.8,gap:+$('lg').value,lead:+$('lh').value||10.5,dx:+$('lx').value||0}; q.boxColor=$('cb').value; q.dark=$('cd').value;
-  if(!m.title) throw new Error('Inserisci il titolo.'); if(!m.page) throw new Error('Inserisci il nome pagina.'); if(!(q.boxSize>0)||(q.boxX+q.boxTop)<=0) throw new Error('Disegna il riquadro del QR sul PDF.'); return m; }
+  if(!m.title) throw new Error('Inserisci il titolo.'); if(!rawp) throw new Error('Inserisci il nome pagina, oppure «/» per la home page del sito.'); if(!(q.boxSize>0)||(q.boxX+q.boxTop)<=0) throw new Error('Disegna il riquadro del QR sul PDF.'); return m; }
 $('prevb').onclick=async()=>{ try{ const m=collect(); const mm=JSON.parse(JSON.stringify(m));
   let url; if(E.newPdf){ url=URL.createObjectURL(new Blob([E.newPdf],{type:'application/pdf'})); } else { if(!m.pdf) throw new Error('Carica il PDF.'); url=m.pdf; } mm.pdf=url;
   const site='https://mariarossi.consulente.widiba.it'; const bytes=await makePdf(mm,site+'/'+m.page,site); const cv=await pdfToCanvases(bytes,1.4);
