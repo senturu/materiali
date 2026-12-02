@@ -162,7 +162,7 @@
     "cat": "Commerciale",
     "kind": "digital",
     "pub": {
-      "state": "off",
+      "state": "live",
       "from": "2026-12-02T23:01:00.000Z",
       "until": "2027-01-13T22:59:00.000Z"
     },
@@ -187,8 +187,8 @@
       "boxX": 180.691,
       "boxTop": 452.866,
       "boxSize": 58.146,
-      "modX": 183.993,
-      "modTop": 456.168,
+      "modX": 183.994,
+      "modTop": 456.169,
       "modSize": 51.541,
       "boxColor": "#0c121f",
       "dark": "#ffffff",
