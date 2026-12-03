@@ -1,4 +1,6 @@
 // Funzioni condivise: hash, QR, PDF
+const APP_VER='1.5';  // aumenta a ogni aggiornamento: si vede in fondo alla pagina di accesso e nel titolo dell'admin
+document.addEventListener('DOMContentLoaded',()=>document.querySelectorAll('.appver').forEach(e=>e.textContent=APP_VER));
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
 async function getFile(u, opt){
   if(location.protocol==='file:') throw new Error('La pagina è aperta dal computer (file://). Usa il link pubblicato su GitHub Pages (https://…github.io/…).');
@@ -75,16 +77,18 @@ async function makePdf(m, url, site){
   return await doc.save();
 }
 
-async function pdfToCanvases(bytes, scale){
+async function pdfToCanvases(bytes, scale, maxPages){
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
   const pdf = await pdfjsLib.getDocument({data:bytes.slice()}).promise;
   const out=[];
-  for(let i=1;i<=pdf.numPages;i++){
+  const last = maxPages ? Math.min(maxPages, pdf.numPages) : pdf.numPages;   // per la stampa serve solo la prima pagina (anteprima)
+  for(let i=1;i<=last;i++){
     const p = await pdf.getPage(i), vp = p.getViewport({scale});
     const c = document.createElement('canvas'); c.width=Math.round(vp.width); c.height=Math.round(vp.height);
     await p.render({canvasContext:c.getContext('2d'), viewport:vp}).promise;
     out.push(c);
   }
+  try{ pdf.destroy(); }catch(e){}
   return out;
 }
 const toBlob = (c,t='image/png')=>new Promise(r=>c.toBlob(r,t,0.92));

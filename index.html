@@ -92,6 +92,7 @@ textarea{width:100%;font:inherit;font-size:15px;line-height:1.4;padding:12px 14p
 #bShare[data-off]{display:none!important}
 #res.print #bShare{grid-column:1 / -1}
 .empty{padding:34px 16px;text-align:center;color:var(--txt)}
+.ver{font:400 11px Widiba,sans-serif;letter-spacing:.08em;opacity:.55;margin-top:6px;text-align:center}
 </style></head><body>
 <div id="app">
  <section id="splash" class="screen on">
@@ -114,7 +115,7 @@ textarea{width:100%;font:inherit;font-size:15px;line-height:1.4;padding:12px 14p
     <button id="go" class="btn pri" style="margin-top:16px">Continua</button>
    </div>
   </div>
-  <div class="gm">GRUPPO<b>MONTEPASCHI</b></div>
+  <div class="gm">GRUPPO<b>MONTEPASCHI</b><div class="ver">v<span class="appver"></span></div></div>
  </section>
 
  <section id="list" class="screen">
@@ -165,7 +166,7 @@ textarea{width:100%;font:inherit;font-size:15px;line-height:1.4;padding:12px 14p
   </div>
  </section>
 </div>
-<script src="lib/pdf-lib.min.js"></script><script src="lib/fontkit.umd.min.js"></script><script src="lib/qrcode.js"></script><script src="lib/pdf.min.js"></script><script src="common.js?v=3"></script>
+<script src="lib/pdf-lib.min.js"></script><script src="lib/fontkit.umd.min.js"></script><script src="lib/qrcode.js"></script><script src="lib/pdf.min.js"></script><script src="common.js?v=5"></script>
 <script>
 const $=id=>document.getElementById(id);
 let cfg=null, allMats=[], mats=[], me=null, meKey='', cur=null, cat='', skew=0;
@@ -257,6 +258,7 @@ async function make(m){
     const cv=await pdfToCanvases(pdf,2.2,isPrint(m)?1:0);   // stampa: solo anteprima pagina 1 (evita di riempire la memoria del telefono con tutte le pagine)
     cur={pdf,cv,url,m}; buildEditor(m,url);
     const pr=isPrint(m); $('res').classList.toggle('print',pr); $('bPdf').querySelector('span').textContent=pr?'Guarda il PDF':'Scarica il PDF';
+    $('bPdf').querySelector('svg').innerHTML='<path d="M16 56V8h20l12 12v36z"/><path d="M36 8v12h12"/>'+(pr?'<path class="p" d="M22 38c3-6 17-6 20 0-3 6-17 6-20 0z"/><circle class="p" cx="32" cy="38" r="2.6"/>':'<path class="p" d="M32 28v17M25 38l7 7 7-7"/>');
     $('rkind').textContent=pr?'Stampa':'Digitale'; $('rkind').className='kb in '+(pr?'p':'d');
     const sh=pr&&navigator.canShare&&navigator.canShare({files:[pdfFile()]}); if(sh) $('bShare').removeAttribute('data-off'); else $('bShare').setAttribute('data-off','1');
     $('site').textContent=me.u.replace(/^https?:\/\//,''); $('pg').textContent='/'+m.page;
