@@ -197,12 +197,13 @@ function renderList(){
   $('list').innerHTML=MATS.map((m,i)=>{ const p=getPub(m), s=pubState(m,now), vis=(s==='live'||s==='sched');
     const win=(p.from||p.until)&&(s==='live'||s==='sched'||s==='exp')?`<small> ${p.from?'dal '+fmtDT(p.from):''} ${p.until?'fino al '+fmtDT(p.until):''}</small>`:'';
     return `<div class="it"><div class="tt"><b>${m.title}</b> <small>${m.cat||''}</small><br><span class="bd ${isPrint(m)?'k-p':'k-d'}">${isPrint(m)?'Stampa':'Digitale'}</span><span class="bd s-${s}">${PUB_LABEL[s]}</span>${win}</div>`+
-    `<button class="s" data-a="up" data-i="${i}">↑</button><button class="s" data-a="dn" data-i="${i}">↓</button><button class="s" data-a="ed" data-i="${i}">Modifica</button>`+
+    `<button class="s" data-a="up" data-i="${i}">↑</button><button class="s" data-a="dn" data-i="${i}">↓</button><button class="s" data-a="ed" data-i="${i}">Modifica</button><button class="s" data-a="dup" data-i="${i}" title="Crea una copia con gli stessi testi, da programmare">Duplica</button>`+
     (vis?`<button class="s" data-a="off" data-i="${i}">Ritira</button>`:`<button data-a="pub" data-i="${i}">${s==='exp'?'Ripubblica':'Pubblica ora'}</button>`)+
     `<button class="s" data-a="del" data-i="${i}">Elimina</button></div>`; }).join('')||'<small>Nessun materiale.</small>';
   $('new').style.display='inline-block';
   $('list').querySelectorAll('button').forEach(b=>b.onclick=async()=>{ const i=+b.dataset.i,a=b.dataset.a;
     if(a==='ed') return openEd(MATS[i],i);
+    if(a==='dup') return openEd(MATS[i],i,true);
     if(a==='up'&&i>0) [MATS[i-1],MATS[i]]=[MATS[i],MATS[i-1]];
     if(a==='dn'&&i<MATS.length-1) [MATS[i+1],MATS[i]]=[MATS[i],MATS[i+1]];
     if(a==='del'){ if(!confirm('Togliere «'+MATS[i].title+'» dall’elenco? (i file restano nel repository)')) return; MATS.splice(i,1); }
@@ -218,15 +219,16 @@ $('load').onclick=async()=>{ try{ const r=await ghGet('materials.json'); MATS=r?
 /* editor */
 const DEFQ={page:0,boxX:0,boxTop:0,boxSize:62.358,modX:0,modTop:0,modSize:55.276,boxColor:'#F1EFE9',dark:'#1E1E1C',label:{l1:'INQUADRA IL QR CODE E VAI AL MIO SITO',addr:true,color:'#FFFFFF',size:5.8}};
 let pg={w:595,h:842,scale:1,pdfDoc:null};
-function openEd(m,idx){
-  E={idx,isNew:!m, m:m?JSON.parse(JSON.stringify(m)):{id:'',title:'',desc:'',cat:'',kind:'digital',pub:{state:'draft',from:null,until:null},msg:'',msgs:[{l:'Messaggio',t:'Ciao! Sono {nome} {cognome}, {ruolo} di Banca Widiba. {link}'}],page:'',qr:JSON.parse(JSON.stringify(DEFQ))},newPdf:null};
+function openEd(m,idx,clone){
+  E={idx,isNew:!m||!!clone,cloneFrom:clone?JSON.parse(JSON.stringify(m)):null, m:m?JSON.parse(JSON.stringify(m)):{id:'',title:'',desc:'',cat:'',kind:'digital',pub:{state:'draft',from:null,until:null},msg:'',msgs:[{l:'Messaggio',t:'Ciao! Sono {nome} {cognome}, {ruolo} di Banca Widiba. {link}'}],page:'',qr:JSON.parse(JSON.stringify(DEFQ))},newPdf:null};
   if(typeof E.m.qr.label!=='object') E.m.qr.label=E.m.qr.label?DEFQ.label:{l1:'',addr:false,color:'#FFFFFF',size:5.8};
   const q=E.m.qr; q.covers=q.covers||[]; if(!E.m.msgs||!E.m.msgs.length) E.m.msgs=[{l:'Messaggio',t:E.m.msg||''}];
-  $('ed').style.display='block'; $('edt').textContent=m?('Modifica: '+m.title):'Nuovo materiale';
+  $('ed').style.display='block'; $('edt').textContent=clone?('Duplica: '+m.title+' (nuovo materiale, l’originale resta com’è)'):m?('Modifica: '+m.title):'Nuovo materiale';
   $('mt').value=E.m.title; $('mc').value=E.m.cat||''; $('mp').value=m?(E.m.page||'/'):(E.m.page||''); $('md').value=E.m.desc||''; for(let i=0;i<3;i++){ const x=E.m.msgs[i]||{l:'',t:''}; $('ml'+i).value=x.l||''; $('mm'+i).value=x.t||''; } $('dm').value='qr';
-  $('mf').value=''; $('cv').value=''; $('pdfnow').textContent=m?('(attuale: '+m.pdf+')'):'(obbligatorio)'; $('qp').value=(q.page||0)+1;
+  $('mf').value=''; $('cv').value=''; $('pdfnow').textContent=clone?'(verrà usata una copia del PDF attuale: carica un file qui per il flyer modificato)':m?('(attuale: '+m.pdf+')'):'(obbligatorio)'; $('qp').value=(q.page||0)+1;
   $('cb').value=q.boxColor; $('cd').value=q.dark; $('l1').value=q.label.l1||''; $('la').checked=!!q.label.addr; $('lc').value=q.label.color||'#FFFFFF'; $('ls').value=q.label.size||5.8; $('lg').value=q.label.gap!=null?q.label.gap:13; $('lh').value=q.label.lead||10.5; $('lx').value=q.label.dx||0;
   $('mk').value=E.m.kind==='print'?'print':'digital';
+  if(clone){ const o=getPub(m); E.m.pub=o.until?{state:'live',from:o.until,until:null}:{state:'draft',from:null,until:null}; }
   const pb=getPub(E.m); $('ps').value=pb.state; $('pf').value=toLocalInput(pb.from); $('pu').value=toLocalInput(pb.until); psum();
   $('bx').value=q.boxX; $('by').value=q.boxTop; $('bs').value=q.boxSize;   // evita che i valori del materiale aperto prima si propaghino a questo
   $('prv').innerHTML=''; mpv(); $('ed').scrollIntoView({behavior:'smooth'});
@@ -315,16 +317,18 @@ $('prevb').onclick=async()=>{ try{ const m=collect(); const mm=JSON.parse(JSON.s
   const site='https://mariarossi.consulente.widiba.it'; const bytes=await makePdf(mm,site+'/'+m.page,site); const cv=await pdfToCanvases(bytes,1.4);
   $('prv').innerHTML=''; const q=mm.qr.page||0; const im=new Image(); im.src=cv[q].toDataURL('image/jpeg',0.85); $('prv').appendChild(im); }catch(e){ $('prv').textContent='Errore: '+e.message; } };
 $('savem').onclick=async()=>{ try{
-  const m=collect(); if(E.isNew&&!E.newPdf) throw new Error('Carica il file PDF.');
+  const m=collect(); if(E.isNew&&!E.newPdf&&!E.cloneFrom) throw new Error('Carica il file PDF.');
   if(!MATS) throw new Error('Premi prima “Carica elenco da GitHub”.');
   if(E.isNew){ let id=slug(m.title), n=2; while(MATS.some(x=>x.id===id)) id=slug(m.title)+'-'+n++; m.id=id; m.file=m.title.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,''); m.pdf=`materials/${id}.pdf`; m.thumb=`materials/${id}.jpg`; }
   L2('Salvataggio in corso…');
+  if(E.cloneFrom&&!E.newPdf){ L2('Copio il PDF dell’originale…'); E.newPdf=new Uint8Array(await (await (await getFile(E.cloneFrom.pdf)).blob()).arrayBuffer()); E.copiedPdf=true; }
   if(E.newPdf) await ghPutRaw(m.pdf,bytesB64(E.newPdf),'Carica PDF '+m.title);
   const cvf=$('cv').files[0]; let cvc=null;
   if(cvf){ const im=await createImageBitmap(cvf), k=Math.min(1,700/im.width); cvc=document.createElement('canvas'); cvc.width=Math.round(im.width*k); cvc.height=Math.round(im.height*k); const x=cvc.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,cvc.width,cvc.height); x.drawImage(im,0,0,cvc.width,cvc.height); }
-  else if(E.newPdf){ const p=await pg.pdfDoc.getPage(1), vp=p.getViewport({scale:700/p.getViewport({scale:1}).width}); cvc=document.createElement('canvas'); cvc.width=vp.width; cvc.height=vp.height; await p.render({canvasContext:cvc.getContext('2d'),viewport:vp}).promise; }
+  else if(E.newPdf&&!E.copiedPdf){ const p=await pg.pdfDoc.getPage(1), vp=p.getViewport({scale:700/p.getViewport({scale:1}).width}); cvc=document.createElement('canvas'); cvc.width=vp.width; cvc.height=vp.height; await p.render({canvasContext:cvc.getContext('2d'),viewport:vp}).promise; }
+  if(!cvf&&E.copiedPdf&&E.cloneFrom.thumb){ const tb=new Uint8Array(await (await (await getFile(E.cloneFrom.thumb)).blob()).arrayBuffer()); await ghPutRaw(m.thumb,bytesB64(tb),'Copertina '+m.title); }
   if(cvc){ if(!m.thumb) m.thumb=`materials/${m.id}.jpg`; await ghPutRaw(m.thumb,cvc.toDataURL('image/jpeg',0.85).split(',')[1],'Copertina '+m.title); }
-  if(E.isNew) MATS.push(m); else MATS[E.idx]=m;
-  await saveJson((E.isNew?'Aggiungi materiale ':'Aggiorna materiale ')+m.title); renderList(); $('ed').style.display='none';
+  if(E.cloneFrom) MATS.splice(E.idx+1,0,m); else if(E.isNew) MATS.push(m); else MATS[E.idx]=m;
+  await saveJson((E.cloneFrom?'Duplica materiale ':E.isNew?'Aggiungi materiale ':'Aggiorna materiale ')+m.title); renderList(); $('ed').style.display='none';
 }catch(e){ L2('Errore: '+e.message); } };
 </script></main></body></html>
