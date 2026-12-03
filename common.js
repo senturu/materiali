@@ -1,5 +1,5 @@
 // Funzioni condivise: hash, QR, PDF
-const APP_VER='1.8';  // aumenta a ogni aggiornamento: si vede in fondo alla pagina di accesso e nel titolo dell'admin
+const APP_VER='1.9';  // aumenta a ogni aggiornamento: si vede in fondo alla pagina di accesso e nel titolo dell'admin
 document.addEventListener('DOMContentLoaded',()=>document.querySelectorAll('.appver').forEach(e=>e.textContent=APP_VER));
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
 async function getFile(u, opt){

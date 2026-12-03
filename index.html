@@ -166,7 +166,7 @@ textarea{width:100%;font:inherit;font-size:15px;line-height:1.4;padding:12px 14p
   </div>
  </section>
 </div>
-<script src="lib/pdf-lib.min.js"></script><script src="lib/fontkit.umd.min.js"></script><script src="lib/qrcode.js"></script><script src="lib/pdf.min.js"></script><script src="common.js?v=8"></script>
+<script src="lib/pdf-lib.min.js"></script><script src="lib/fontkit.umd.min.js"></script><script src="lib/qrcode.js"></script><script src="lib/pdf.min.js"></script><script src="common.js?v=9"></script>
 <script>
 const $=id=>document.getElementById(id);
 let cfg=null, allMats=[], mats=[], me=null, meKey='', cur=null, cat='', skew=0;
@@ -386,13 +386,10 @@ async function wdbPending(){
 }
 window.addEventListener('load',()=>setTimeout(wdbPending,1200));
 $('bPdf').onclick = ()=> isPrint(cur.m) ? viewFile() : out([pdfFile()]);
-// SCARICA: iPhone → menu di condivisione (Salva su File). Android → download diretto (scegli dove salvarlo); se non parte, avviso con "Usa il link" (apri in Chrome). Computer → download.
+// SCARICA: iPhone → menu di condivisione (Salva su File). Android → download diretto (come la 1.5). Computer → download.
 $('bSave').onclick = ()=>{ const f=pdfFile(), tk='flyer:'+cur.m.id+':'+meKey;
   if(IOS) return wdbSave(f,tk);
-  if(ANDR){ dlFile(f); wdbCss(); document.querySelectorAll('.wdbf-ban.dlh').forEach(x=>x.remove());
-    const ban=document.createElement('div'); ban.className='wdbf-ban dlh'; ban.innerHTML='<span>Il file non si scarica?</span><button data-go>Usa il link</button><button class="x" aria-label="Chiudi">×</button>'; document.body.appendChild(ban);
-    const t=setTimeout(()=>ban.remove(),15000);
-    ban.addEventListener('click',e=>{ if(e.target.closest('[data-go]')) wdbSheet(f,tk); if(e.target.closest('button')){ clearTimeout(t); ban.remove(); } }); return; }
+  if(ANDR) return dlFile(f);   // Android: stesso identico download che prima stava su “Guarda” (a[download] diretto, scegli dove salvarlo)
   return dlFile(f); };
 $('bShare').onclick = shareFile;
 $('bImgs').onclick = async ()=> out(await Promise.all(cur.cv.map(async(c,i)=>new File([await toBlob(c)],`${cur.m.file}_${i+1}.png`,{type:'image/png'}))));
