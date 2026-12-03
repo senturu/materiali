@@ -128,9 +128,9 @@ textarea{width:100%;font:inherit;font-size:15px;line-height:1.4;padding:12px 14p
  </section>
 
  <section id="res" class="screen">
-  <div class="bar"><button id="b2" aria-label="Indietro"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span id="rt">Il tuo flyer</span></div>
+  <div class="bar"><button id="b2" aria-label="Indietro"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span id="rt">Il tuo documento</span></div>
   <div class="pad">
-   <div id="loading" class="load">Sto preparando il tuo flyer…</div>
+   <div id="loading" class="load">Sto preparando il tuo documento…</div>
    <div id="done" style="display:none">
     <div class="card">
      <span id="rkind" class="kb in d">Digitale</span>
@@ -166,7 +166,7 @@ textarea{width:100%;font:inherit;font-size:15px;line-height:1.4;padding:12px 14p
   </div>
  </section>
 </div>
-<script src="lib/pdf-lib.min.js"></script><script src="lib/fontkit.umd.min.js"></script><script src="lib/qrcode.js"></script><script src="lib/pdf.min.js"></script><script src="common.js?v=5"></script>
+<script src="lib/pdf-lib.min.js"></script><script src="lib/fontkit.umd.min.js"></script><script src="lib/qrcode.js"></script><script src="lib/pdf.min.js"></script><script src="common.js?v=7"></script>
 <script>
 const $=id=>document.getElementById(id);
 let cfg=null, allMats=[], mats=[], me=null, meKey='', cur=null, cat='', skew=0;
@@ -251,7 +251,7 @@ function ensureLink(){
 }
 function msgText(){ ensureLink(); return $('msgtxt').innerText.replace(/\u00a0/g,' ').trim(); }
 async function make(m){
-  $('rt').textContent=m.title; $('loading').style.display='block'; $('loading').textContent='Sto preparando il tuo flyer…'; $('done').style.display='none'; show('res');
+  $('rt').textContent=m.title; $('loading').style.display='block'; $('loading').textContent='Sto preparando il tuo documento…'; $('done').style.display='none'; show('res');
   try{
     const url=me.u.replace(/\/+$/,'')+'/'+m.page;
     const pdf=await makePdf(m,url,me.u);
@@ -260,7 +260,8 @@ async function make(m){
     const pr=isPrint(m); $('res').classList.toggle('print',pr); $('bPdf').querySelector('span').textContent=pr?'Guarda il PDF':'Scarica il PDF';
     $('bPdf').querySelector('svg').innerHTML='<path d="M16 56V8h20l12 12v36z"/><path d="M36 8v12h12"/>'+(pr?'<path class="p" d="M22 38c3-6 17-6 20 0-3 6-17 6-20 0z"/><circle class="p" cx="32" cy="38" r="2.6"/>':'<path class="p" d="M32 28v17M25 38l7 7 7-7"/>');
     $('rkind').textContent=pr?'Stampa':'Digitale'; $('rkind').className='kb in '+(pr?'p':'d');
-    const sh=pr&&navigator.canShare&&navigator.canShare({files:[pdfFile()]}); if(sh) $('bShare').removeAttribute('data-off'); else $('bShare').setAttribute('data-off','1');
+    const sh=pr&&navigator.canShare&&navigator.canShare({files:[pdfFile()]}); if(sh&&!IOS) $('bShare').removeAttribute('data-off'); else $('bShare').setAttribute('data-off','1');   // iPhone: Scarica e Condividi sarebbero la stessa cosa → un solo pulsante
+    $('bSave').querySelector('span').textContent=IOS?'Scarica / Condividi':'Scarica il PDF';
     $('site').textContent=me.u.replace(/^https?:\/\//,''); $('pg').textContent='/'+m.page;
     $('prev').src=cv[0].toDataURL('image/jpeg',0.85); $('open').href=url;
     $('warn').style.display=me.m?'block':'none';
@@ -310,8 +311,28 @@ const IOS=/iPhone|iPad|iPod/i.test(UA)||(navigator.platform==='MacIntel'&&naviga
 const ANDR=/Android/i.test(UA), MOBILE=IOS||ANDR;
 const INAPP=(IOS&&!/Safari\//.test(UA))||(ANDR&&/; wv\)|FBAN|FBAV|Instagram|Teams|Outlook|LinkedInApp|GSA\//i.test(UA));
 const shareFile = async ()=>{ try{ await navigator.share({files:[pdfFile()]}); }catch(e){ if(e.name!=='AbortError') dlFile(pdfFile()); } };
-// GUARDA: come prima (apre il PDF); sul computer lo apre in una nuova scheda
-const viewFile = ()=>{ if(MOBILE) return dlFile(pdfFile()); const u=URL.createObjectURL(pdfFile()); if(!window.open(u,'_blank')) dlFile(pdfFile()); setTimeout(()=>URL.revokeObjectURL(u),60000); };
+// GUARDA: sola visualizzazione dentro la pagina (nessun download), uguale su telefono e computer
+async function viewFile(){
+  wdbCss(); if(!$('vwcss')){ const st=document.createElement('style'); st.id='vwcss'; st.textContent=`.vw{position:fixed;inset:0;z-index:9990;background:#2C2E39;display:flex;flex-direction:column}
+.vw .vb{flex:none;display:flex;align-items:center;gap:12px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));color:#fff;font:500 14px Widiba,sans-serif}.vw .vb span{flex:1}
+.vw .vb button{border:0;border-radius:8px;background:#D03F65;color:#fff;font:600 14px Widiba,sans-serif;padding:9px 14px}
+.vw .vs{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom;padding:0 10px 20px}
+.vw .vs img{display:block;width:100%;max-width:900px;margin:0 auto 10px;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.4)}.vw .vl{color:#fff;text-align:center;padding:14px;font:13px Widiba,sans-serif;opacity:.8}`; document.head.appendChild(st); }
+  const vw=document.createElement('div'); vw.className='vw'; vw.innerHTML='<div class="vb"><span></span><button>Chiudi</button></div><div class="vs"><div class="vl">Sto aprendo il PDF…</div></div>';
+  vw.querySelector('span').textContent=cur.m.title; document.body.appendChild(vw); let closed=false;
+  vw.querySelector('button').onclick=()=>{ closed=true; vw.remove(); };
+  try{
+    pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';
+    const doc=await pdfjsLib.getDocument({data:cur.pdf.slice()}).promise, box=vw.querySelector('.vs');
+    for(let n=1;n<=doc.numPages&&!closed;n++){
+      const pg=await doc.getPage(n), vp=pg.getViewport({scale:1.4}), c=document.createElement('canvas'); c.width=Math.round(vp.width); c.height=Math.round(vp.height);
+      await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+      const im=new Image(); im.src=c.toDataURL('image/jpeg',.85); c.width=c.height=0;
+      const l=box.querySelector('.vl'); if(l) l.remove(); box.appendChild(im);
+    }
+    try{ doc.destroy(); }catch(e){}
+  }catch(e){ const l=vw.querySelector('.vl'); if(l) l.textContent='Non riesco ad aprire l\'anteprima: usa Scarica o Condividi.'; }
+}
 async function wdbSave(file,token){
   if(MOBILE&&navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
     try{ await navigator.share({files:[file],title:file.name}); return true; }catch(e){ if(e&&e.name==='AbortError') return false; }
@@ -335,14 +356,14 @@ function wdbCss(){ if($('wdbfcss')) return; const st=document.createElement('sty
 function wdbSheet(file,token){
   wdbCss(); const r=reopenURL(token), bk=document.createElement('div'); bk.className='wdbf-bk';
   bk.innerHTML=`<div class="wdbf" role="dialog" aria-label="Salva o condividi"><h4>Salva o condividi il file</h4>
-    <p>Questa app non permette di salvare i file dal suo browser interno. Apri la pagina nel browser del telefono: il file si prepara di nuovo e da lì puoi salvarlo o inviarlo.<br><span class="fn">${esc(file.name)}</span></p>
-    <a class="p" href="${esc(r.href)}">${r.label}</a>
-    <button class="s" data-a="copy">Copia il link della pagina</button>
+    <p>Questa app non permette di salvare i file dal suo browser interno. ${ANDR?'Copia il link, aprilo in Chrome (incollalo nella barra degli indirizzi): il file si prepara di nuovo e da lì puoi salvarlo o inviarlo.':'Apri la pagina nel browser del telefono: il file si prepara di nuovo e da lì puoi salvarlo o inviarlo.'}<br><span class="fn">${esc(file.name)}</span></p>
+    ${ANDR?'':`<a class="p" href="${esc(r.href)}">${r.label}</a>`}
+    <button class="${ANDR?'p':'s'}" data-a="copy">Copia il link${ANDR?': poi incollalo in Chrome':' della pagina'}</button>
     <button class="s" data-a="view">Mostra qui il file</button>
     <button class="g" data-a="close">Annulla</button></div>`;
   document.body.appendChild(bk);
   bk.addEventListener('click',async e=>{ const b=e.target.closest('[data-a]'); if(e.target===bk||(b&&b.dataset.a==='close')){ bk.remove(); return; } if(!b) return;
-    if(b.dataset.a==='copy'){ try{ await navigator.clipboard.writeText(r.plain); b.textContent='Link copiato: incollalo nel browser'; }catch(err){ prompt('Copia questo link e aprilo nel browser:',r.plain); } }
+    if(b.dataset.a==='copy'){ try{ await navigator.clipboard.writeText(r.plain); b.textContent='Link copiato ✓ ora apri Chrome e incollalo'; }catch(err){ prompt('Copia questo link e aprilo nel browser:',r.plain); } }
     if(b.dataset.a==='view'){ bk.remove(); dlFile(file); } });
 }
 /* riapertura nel browser vero con #wdbdl=flyer:<materiale>:<chiave CF>: il flyer si rigenera e parte con un tocco */
@@ -365,7 +386,11 @@ async function wdbPending(){
 }
 window.addEventListener('load',()=>setTimeout(wdbPending,1200));
 $('bPdf').onclick = ()=> isPrint(cur.m) ? viewFile() : out([pdfFile()]);
-$('bSave').onclick = ()=> wdbSave(pdfFile(),'flyer:'+cur.m.id+':'+meKey);
+// SCARICA: iPhone → menu di condivisione (Salva su File). Android → download vero (se l'app non lo permette, pannello con link per Chrome). Computer → download.
+$('bSave').onclick = ()=>{ const f=pdfFile(), tk='flyer:'+cur.m.id+':'+meKey;
+  if(IOS) return wdbSave(f,tk);
+  if(ANDR){ const canSh=navigator.canShare&&navigator.canShare({files:[f]}); return canSh ? dlFile(f) : wdbSave(f,tk); }
+  return dlFile(f); };
 $('bShare').onclick = shareFile;
 $('bImgs').onclick = async ()=> out(await Promise.all(cur.cv.map(async(c,i)=>new File([await toBlob(c)],`${cur.m.file}_${i+1}.png`,{type:'image/png'}))));
 $('bLong').onclick = async ()=>{
