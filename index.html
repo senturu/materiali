@@ -90,6 +90,7 @@ textarea{width:100%;font:inherit;font-size:15px;line-height:1.4;padding:12px 14p
 #res.print .dig{display:none!important}
 #res:not(.print) .prt{display:none!important}
 #bShare[data-off]{display:none!important}
+#res.print #bShare{grid-column:1 / -1}
 .empty{padding:34px 16px;text-align:center;color:var(--txt)}
 </style></head><body>
 <div id="app">
@@ -151,22 +152,23 @@ textarea{width:100%;font:inherit;font-size:15px;line-height:1.4;padding:12px 14p
      <button class="tile dig" id="bWa"><div class="ic"><svg viewBox="0 0 64 64"><path d="M52 31.5C52 19.6 43 11 32 11S12 19.6 12 31.5c0 4.200 1.300 8 3.600 11.200L13 52l9.800-2.700"/><path d="M26.500 51.700c1.700.8 3.600 1.300 5.500 1.300 11 0 20-8.600 20-20.500"/><path class="p" d="M25 24c0 8 6.500 15 14.500 15l2.500-3.500-5-2.500-2.500 2.500c-3-1-5-3.500-6-6.500l2.500-2.500z"/></svg></div><span>Invia su WhatsApp</span></button>
      <button class="tile dig" id="bCopy"><div class="ic"><svg viewBox="0 0 64 64"><path d="M27 37a9 9 0 0 0 12.700 0l8-8a9 9 0 0 0-12.700-12.700l-3 3"/><path class="p" d="M37 27a9 9 0 0 0-12.700 0l-8 8A9 9 0 0 0 29 47.700l3-3"/></svg></div><span id="lCopy">Copia il link</span></button>
      <button class="tile" id="bPdf"><div class="ic"><svg viewBox="0 0 64 64"><path d="M16 56V8h20l12 12v36z"/><path d="M36 8v12h12"/><path class="p" d="M32 28v17M25 38l7 7 7-7"/></svg></div><span>Scarica il PDF</span></button>
+     <button class="tile prt" id="bSave"><div class="ic"><svg viewBox="0 0 64 64"><path d="M16 56V8h20l12 12v36z"/><path d="M36 8v12h12"/><path class="p" d="M32 28v17M25 38l7 7 7-7"/></svg></div><span>Scarica il PDF</span></button>
      <button class="tile prt" id="bShare"><div class="ic"><svg viewBox="0 0 64 64"><path d="M16 56V8h20l12 12v36z"/><path d="M36 8v12h12"/><path class="p" d="M32 44V28M26 34l6-6 6 6"/></svg></div><span>Condividi PDF</span></button>
      <button class="tile dig" id="bImgs"><div class="ic"><svg viewBox="0 0 64 64"><rect x="8" y="14" width="28" height="38" rx="4"/><rect class="p" x="28" y="12" width="28" height="38" rx="4"/></svg></div><span>Salva come 2 immagini</span></button>
      <button class="tile dig" id="bLong"><div class="ic"><svg viewBox="0 0 64 64"><rect x="18" y="5" width="28" height="54" rx="5"/><path class="p" d="M25 20h14M25 32h14M25 44h14"/></svg></div><span>Salva come immagine unica</span></button>
      <a class="tile dig" id="open" target="_blank" rel="noopener"><div class="ic"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="23"/><path class="p" d="M9 32h46"/><ellipse class="p" cx="32" cy="32" rx="10" ry="23"/></svg></div><span>Apri il mio sito</span></a>
     </div>
     <p class="small dig">Il PDF è cliccabile: QR e scritta aprono il tuo sito. Con “Invia su WhatsApp” scegli il contatto: su alcuni telefoni WhatsApp ignora il testo quando c’è un’immagine; in quel caso premi “Copia messaggio” e incollalo.</p>
-    <p class="small prt">Materiale adatto alla stampa. Il PDF contiene già il tuo QR code: scaricalo per stamparlo oppure condividilo come file.</p>
+    <p class="small prt">Materiale adatto alla stampa. Il PDF contiene già il tuo QR code: guardalo, scaricalo per stamparlo oppure condividilo come file.</p>
     <button id="b3" class="btn sec">Indietro ai materiali</button>
    </div>
   </div>
  </section>
 </div>
-<script src="lib/pdf-lib.min.js"></script><script src="lib/fontkit.umd.min.js"></script><script src="lib/qrcode.js"></script><script src="lib/pdf.min.js"></script><script src="common.js?v=2"></script>
+<script src="lib/pdf-lib.min.js"></script><script src="lib/fontkit.umd.min.js"></script><script src="lib/qrcode.js"></script><script src="lib/pdf.min.js"></script><script src="common.js?v=3"></script>
 <script>
 const $=id=>document.getElementById(id);
-let cfg=null, allMats=[], mats=[], me=null, cur=null, cat='', skew=0;
+let cfg=null, allMats=[], mats=[], me=null, meKey='', cur=null, cat='', skew=0;
 // Ora di riferimento: quella del server (header Date + Age di materials.json), così un telefono con data/ora sbagliata
 // non mostra in anticipo né toglie in ritardo un materiale. Se l'header manca si usa l'orologio del dispositivo.
 const nowMs=()=>Date.now()+skew;
@@ -195,12 +197,12 @@ $('go').onclick = async ()=>{
     const p=parseEmail($('em').value, c.domains);
     if(!p) return say('Controlla l\'email: scrivi ad es. nome.cognome@pfwidiba.it');
     if(p.bad) return say('Dominio non valido: usa @pfwidiba.it oppure @cfwidiba.it');
-    const it=c.items[await keyOf(c.salt,p.local)];
+    const kk=await keyOf(c.salt,p.local), it=c.items[kk];
     if(!it){
       const gen=mats.map(m=>`<a href="${m.pdf}" download="${m.file}_generico.pdf">${esc(m.title)}${mats.length>1?'':' (generico)'}</a>`).join(' · ');
       return say('Ciao, non ci risulta un sito Widiba attivo sulla tua utenza. Controlla l\'indirizzo email inserito. Se non hai ancora richiesto il sito Widiba, o se l\'hai richiesto ma non l\'hai ancora attivato, scrivi a <a href="mailto:comunicazionerete@widiba.it?subject=Richiesta attivazione sito Widiba">comunicazionerete@widiba.it</a> chiedendo l\'attivazione.<br><br>In caso contrario scarica il flyer generico: '+gen+'.');
     }
-    me=it; try{ localStorage.setItem('cfhub_email',$('em').value.trim()); }catch(e){}
+    me=it; meKey=kk; try{ localStorage.setItem('cfhub_email',$('em').value.trim()); }catch(e){}
     $('who').textContent=it.u.replace(/^https?:\/\//,'');
     renderList(); show('list');
   }catch(e){ console.error(e); say('Errore imprevisto: '+e.message); }
@@ -252,9 +254,9 @@ async function make(m){
   try{
     const url=me.u.replace(/\/+$/,'')+'/'+m.page;
     const pdf=await makePdf(m,url,me.u);
-    const cv=await pdfToCanvases(pdf,2.2);
+    const cv=await pdfToCanvases(pdf,2.2,isPrint(m)?1:0);   // stampa: solo anteprima pagina 1 (evita di riempire la memoria del telefono con tutte le pagine)
     cur={pdf,cv,url,m}; buildEditor(m,url);
-    const pr=isPrint(m); $('res').classList.toggle('print',pr);
+    const pr=isPrint(m); $('res').classList.toggle('print',pr); $('bPdf').querySelector('span').textContent=pr?'Guarda il PDF':'Scarica il PDF';
     $('rkind').textContent=pr?'Stampa':'Digitale'; $('rkind').className='kb in '+(pr?'p':'d');
     const sh=pr&&navigator.canShare&&navigator.canShare({files:[pdfFile()]}); if(sh) $('bShare').removeAttribute('data-off'); else $('bShare').setAttribute('data-off','1');
     $('site').textContent=me.u.replace(/^https?:\/\//,''); $('pg').textContent='/'+m.page;
@@ -298,8 +300,71 @@ $('cpm').onclick = async ()=>{ const t=msgText(); try{ await navigator.clipboard
 const pdfFile=()=>new File([cur.pdf],cur.m.file+'.pdf',{type:'application/pdf'});
 function dlFile(f){ const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }
 // Digitale: come prima (condivisione se disponibile, altrimenti download). Stampa: "Scarica" scarica sempre il file.
-$('bPdf').onclick = ()=> isPrint(cur.m) ? dlFile(pdfFile()) : out([pdfFile()]);
-$('bShare').onclick = async ()=>{ try{ await navigator.share({files:[pdfFile()]}); }catch(e){ if(e.name!=='AbortError') dlFile(pdfFile()); } };
+/* ---------- salva / condividi (stessa logica di Sinottica "Scarica Excel originale") ----------
+   Telefono: foglio di condivisione (Salva su File, Mail, WhatsApp, Teams…). Browser interno di un'app che non lo permette:
+   pannello con "Apri in Safari/Chrome" (il flyer si rigenera lì e si scarica con un tocco). Computer: download normale. */
+const UA=navigator.userAgent||'';
+const IOS=/iPhone|iPad|iPod/i.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const ANDR=/Android/i.test(UA), MOBILE=IOS||ANDR;
+const INAPP=(IOS&&!/Safari\//.test(UA))||(ANDR&&/; wv\)|FBAN|FBAV|Instagram|Teams|Outlook|LinkedInApp|GSA\//i.test(UA));
+const shareFile = async ()=>{ try{ await navigator.share({files:[pdfFile()]}); }catch(e){ if(e.name!=='AbortError') dlFile(pdfFile()); } };
+// GUARDA: come prima (apre il PDF); sul computer lo apre in una nuova scheda
+const viewFile = ()=>{ if(MOBILE) return dlFile(pdfFile()); const u=URL.createObjectURL(pdfFile()); if(!window.open(u,'_blank')) dlFile(pdfFile()); setTimeout(()=>URL.revokeObjectURL(u),60000); };
+async function wdbSave(file,token){
+  if(MOBILE&&navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{ await navigator.share({files:[file],title:file.name}); return true; }catch(e){ if(e&&e.name==='AbortError') return false; }
+  }
+  if(INAPP){ wdbSheet(file,token); return false; }
+  dlFile(file); return true;
+}
+function reopenURL(token){
+  const base=location.href.split('#')[0].split('?')[0], t=encodeURIComponent(token);
+  return ANDR?{href:'intent://'+base.replace(/^https?:\/\//,'')+'?wdbdl='+t+'#Intent;scheme=https;package=com.android.chrome;end',label:'Apri in Chrome',plain:base+'?wdbdl='+t}
+             :{href:'x-safari-'+base+'#wdbdl='+t,label:'Apri in Safari',plain:base+'#wdbdl='+t}; }
+function wdbCss(){ if($('wdbfcss')) return; const st=document.createElement('style'); st.id='wdbfcss'; st.textContent=`
+.wdbf-bk{position:fixed;inset:0;background:rgba(44,46,57,.45);z-index:9999;display:flex;align-items:flex-end;justify-content:center}
+.wdbf{background:#F5F1E9;color:#2C2E39;width:min(520px,100%);border-radius:16px 16px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));font:14px/1.45 Widiba,-apple-system,system-ui,sans-serif;box-shadow:0 -10px 40px rgba(0,0,0,.25)}
+.wdbf h4{margin:0 0 4px;font-size:16px}.wdbf p{margin:0 0 14px;color:#5E6170;font-size:13px}
+.wdbf .fn{display:inline-block;background:#fff;border-radius:6px;padding:2px 8px;font-size:12px;color:#2C2E39;margin-top:4px;word-break:break-all}
+.wdbf button,.wdbf a{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-radius:10px;padding:13px;margin:0 0 8px;font:600 15px Widiba,-apple-system,system-ui,sans-serif;text-decoration:none;cursor:pointer;box-shadow:0 1px 2px rgba(44,46,57,.05),0 8px 22px -8px rgba(44,46,57,.2)}
+.wdbf .p{background:#D03F65;color:#fff}.wdbf .s{background:#fff;color:#2C2E39}.wdbf .g{background:none;box-shadow:none;color:#5E6170;font-weight:500}
+.wdbf-ban{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:9998;background:#2C2E39;color:#fff;border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:10px;font:14px Widiba,-apple-system,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.wdbf-ban span{flex:1}.wdbf-ban button{border:0;border-radius:8px;padding:9px 12px;background:#D03F65;color:#fff;font:600 14px Widiba,-apple-system,system-ui,sans-serif}.wdbf-ban .x{background:none;padding:6px;font-size:18px}`; document.head.appendChild(st); }
+function wdbSheet(file,token){
+  wdbCss(); const r=reopenURL(token), bk=document.createElement('div'); bk.className='wdbf-bk';
+  bk.innerHTML=`<div class="wdbf" role="dialog" aria-label="Salva o condividi"><h4>Salva o condividi il file</h4>
+    <p>Questa app non permette di salvare i file dal suo browser interno. Apri la pagina nel browser del telefono: il file si prepara di nuovo e da lì puoi salvarlo o inviarlo.<br><span class="fn">${esc(file.name)}</span></p>
+    <a class="p" href="${esc(r.href)}">${r.label}</a>
+    <button class="s" data-a="copy">Copia il link della pagina</button>
+    <button class="s" data-a="view">Mostra qui il file</button>
+    <button class="g" data-a="close">Annulla</button></div>`;
+  document.body.appendChild(bk);
+  bk.addEventListener('click',async e=>{ const b=e.target.closest('[data-a]'); if(e.target===bk||(b&&b.dataset.a==='close')){ bk.remove(); return; } if(!b) return;
+    if(b.dataset.a==='copy'){ try{ await navigator.clipboard.writeText(r.plain); b.textContent='Link copiato: incollalo nel browser'; }catch(err){ prompt('Copia questo link e aprilo nel browser:',r.plain); } }
+    if(b.dataset.a==='view'){ bk.remove(); dlFile(file); } });
+}
+/* riapertura nel browser vero con #wdbdl=flyer:<materiale>:<chiave CF>: il flyer si rigenera e parte con un tocco */
+async function wdbPending(){
+  const m=(location.hash+'&'+location.search).match(/wdbdl=([^&]+)/); if(!m) return;
+  const parts=decodeURIComponent(m[1]).split(':'); if(parts[0]!=='flyer') return; const id=parts[1], key=parts[2];
+  wdbCss(); const ban=document.createElement('div'); ban.className='wdbf-ban';
+  ban.innerHTML='<span>Il file che hai chiesto è pronto.</span><button data-go>Scarica</button><button class="x" aria-label="Chiudi">×</button>'; document.body.appendChild(ban);
+  ban.addEventListener('click',async e=>{
+    if(e.target.closest('.x')){ ban.remove(); return; }
+    if(!e.target.closest('[data-go]')) return; const sp=ban.querySelector('span'); sp.textContent='Sto preparando il file…';
+    try{ const c=await loadAll(); const it=c.items[key], mt=allMats.find(x=>x.id===id);
+      if(!it||!mt||pubState(mt,nowMs())!=='live') throw new Error('non disponibile');
+      const pdf=await makePdf(mt,it.u.replace(/\/+$/,'')+'/'+mt.page,it.u);
+      const f=new File([pdf],mt.file+'.pdf',{type:'application/pdf'});
+      if(MOBILE&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f],title:f.name}); }catch(er){ if(er&&er.name!=='AbortError') dlFile(f); } } else dlFile(f);
+      ban.remove(); try{ history.replaceState(null,'',location.href.split('#')[0].split('?')[0]); }catch(er){}
+    }catch(err){ sp.textContent='Materiale non più disponibile. Riapri la pagina e riprova.'; }
+  });
+}
+window.addEventListener('load',()=>setTimeout(wdbPending,1200));
+$('bPdf').onclick = ()=> isPrint(cur.m) ? viewFile() : out([pdfFile()]);
+$('bSave').onclick = ()=> wdbSave(pdfFile(),'flyer:'+cur.m.id+':'+meKey);
+$('bShare').onclick = shareFile;
 $('bImgs').onclick = async ()=> out(await Promise.all(cur.cv.map(async(c,i)=>new File([await toBlob(c)],`${cur.m.file}_${i+1}.png`,{type:'image/png'}))));
 $('bLong').onclick = async ()=>{
   const w=cur.cv[0].width, h=cur.cv.reduce((s,c)=>s+c.height,0), L=document.createElement('canvas'); L.width=w; L.height=h;
