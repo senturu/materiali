@@ -166,7 +166,7 @@ textarea{width:100%;font:inherit;font-size:15px;line-height:1.4;padding:12px 14p
   </div>
  </section>
 </div>
-<script src="lib/pdf-lib.min.js"></script><script src="lib/fontkit.umd.min.js"></script><script src="lib/qrcode.js"></script><script src="lib/pdf.min.js"></script><script src="common.js?v=10"></script>
+<script src="lib/pdf-lib.min.js"></script><script src="lib/fontkit.umd.min.js"></script><script src="lib/qrcode.js"></script><script src="lib/pdf.min.js"></script><script src="common.js?v=12"></script>
 <script>
 const $=id=>document.getElementById(id);
 let cfg=null, allMats=[], mats=[], me=null, meKey='', cur=null, cat='', skew=0;
@@ -361,9 +361,15 @@ function wdbSheet(file,token){
     <button class="${ANDR?'p':'s'}" data-a="copy">Copia il link${ANDR?': poi incollalo in Chrome':' della pagina'}</button>
     <button class="s" data-a="view">Mostra qui il file</button>
     <button class="g" data-a="close">Annulla</button></div>`;
+  if(ANDR){ bk.querySelector('.wdbf').innerHTML=`<h4>Scarica il PDF</h4>
+    <p>Il browser di questa app non può salvare file, quindi il PDF si scarica dal browser del telefono (Chrome): si prepara di nuovo in pochi secondi.<br><b>Ho già copiato il link.</b> Tocca “Apri nel browser”; se non si apre, apri Chrome e incolla il link nella barra degli indirizzi.<br><span class="fn">${esc(file.name)}</span></p>
+    <a class="p" target="_blank" rel="noopener" href="${esc(r.plain)}">Apri nel browser</a>
+    <button class="s" data-a="copy">Copia di nuovo il link</button>
+    <button class="g" data-a="close">Chiudi</button>`;
+    try{ navigator.clipboard.writeText(r.plain); }catch(err){} }
   document.body.appendChild(bk);
   bk.addEventListener('click',async e=>{ const b=e.target.closest('[data-a]'); if(e.target===bk||(b&&b.dataset.a==='close')){ bk.remove(); return; } if(!b) return;
-    if(b.dataset.a==='copy'){ try{ await navigator.clipboard.writeText(r.plain); b.textContent='Link copiato ✓ ora apri Chrome e incollalo'; }catch(err){ prompt('Copia questo link e aprilo nel browser:',r.plain); } }
+    if(b.dataset.a==='copy'){ try{ await navigator.clipboard.writeText(r.plain); b.textContent='Link copiato ✓'; }catch(err){ prompt('Copia questo link e aprilo nel browser:',r.plain); } }
     if(b.dataset.a==='view'){ bk.remove(); dlFile(file); } });
 }
 /* riapertura nel browser vero con #wdbdl=flyer:<materiale>:<chiave CF>: il flyer si rigenera e parte con un tocco */
@@ -390,12 +396,8 @@ $('bPdf').onclick = ()=> isPrint(cur.m) ? viewFile() : out([pdfFile()]);
 $('bSave').onclick = ()=>{ const f=pdfFile(), tk='flyer:'+cur.m.id+':'+meKey;
   if(IOS) return wdbSave(f,tk);
   if(ANDR){
-    if(navigator.canShare&&navigator.canShare({files:[f]})) return wdbSave(f,tk);   // l'app permette la condivisione: si sceglie dove salvarlo (come la 1.5)
-    dlFile(f);   // altrimenti download diretto; alcuni browser interni lo ignorano in silenzio → subito sotto l'alternativa col link per Chrome
-    wdbCss(); document.querySelectorAll('.wdbf-ban.dlh').forEach(x=>x.remove());
-    const ban=document.createElement('div'); ban.className='wdbf-ban dlh'; ban.innerHTML='<span>Non è successo niente?</span><button data-go>Usa il link</button><button class="x" aria-label="Chiudi">×</button>'; document.body.appendChild(ban);
-    const t=setTimeout(()=>ban.remove(),30000);
-    ban.addEventListener('click',e=>{ if(e.target.closest('[data-go]')) wdbSheet(f,tk); if(e.target.closest('button')){ clearTimeout(t); ban.remove(); } }); return; }
+    if(navigator.canShare&&navigator.canShare({files:[f]})) return dlFile(f);   // app con condivisione file: download diretto (la condivisione sta su “Condividi”)
+    return wdbSheet(f,tk); }   // browser interno che blocca i download: passaggio al browser del telefono, con link già copiato
   return dlFile(f); };
 $('bShare').onclick = shareFile;
 $('bImgs').onclick = async ()=> out(await Promise.all(cur.cv.map(async(c,i)=>new File([await toBlob(c)],`${cur.m.file}_${i+1}.png`,{type:'image/png'}))));
