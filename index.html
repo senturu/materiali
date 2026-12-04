@@ -166,7 +166,7 @@ textarea{width:100%;font:inherit;font-size:15px;line-height:1.4;padding:12px 14p
   </div>
  </section>
 </div>
-<script src="lib/pdf-lib.min.js"></script><script src="lib/fontkit.umd.min.js"></script><script src="lib/qrcode.js"></script><script src="lib/pdf.min.js"></script><script src="common.js?v=12"></script>
+<script src="lib/pdf-lib.min.js"></script><script src="lib/fontkit.umd.min.js"></script><script src="lib/qrcode.js"></script><script src="lib/pdf.min.js"></script><script src="common.js?v=13"></script>
 <script>
 const $=id=>document.getElementById(id);
 let cfg=null, allMats=[], mats=[], me=null, meKey='', cur=null, cat='', skew=0;
@@ -295,7 +295,7 @@ $('bWa').onclick = async ()=>{
   const wa='https://wa.me/?text='+encodeURIComponent(text), ua=navigator.userAgent||'';
   const android=/Android/i.test(ua), webview=/;\s?wv\)/.test(ua)||(/Android/i.test(ua)&&/Version\/4\.0/.test(ua)&&/Chrome\//.test(ua));
   if(android){ await copyText(text); }
-  if(android&&webview){ const n=$('waNote'); n.innerHTML='Da questa app WhatsApp non si apre direttamente. <b>Ho copiato il messaggio</b>: apri WhatsApp, scegli il contatto e incolla. <a href="'+wa+'" target="_blank" rel="noopener">Prova comunque ad aprire WhatsApp</a>'; n.style.display='block'; n.scrollIntoView({behavior:'smooth',block:'center'}); return; }
+  if(android&&webview){ const n=$('waNote'); n.innerHTML='Da questa app WhatsApp potrebbe non aprirsi direttamente. <b>Ho comunque copiato il messaggio</b>: se non parte, apri WhatsApp, scegli il contatto e incolla. <a href="'+wa+'" target="_blank" rel="noopener">Prova comunque ad aprire WhatsApp</a>'; n.style.display='block'; n.scrollIntoView({behavior:'smooth',block:'center'}); return; }
   $('waNote').style.display='none'; window.open(wa,'_blank');
 };
 $('rst').onclick = ()=> buildEditor(cur.m,cur.url,cur.mi||0);
@@ -353,7 +353,7 @@ function wdbCss(){ if($('wdbfcss')) return; const st=document.createElement('sty
 .wdbf .p{background:#D03F65;color:#fff}.wdbf .s{background:#fff;color:#2C2E39}.wdbf .g{background:none;box-shadow:none;color:#5E6170;font-weight:500}
 .wdbf-ban{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:9998;background:#2C2E39;color:#fff;border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:10px;font:14px Widiba,-apple-system,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3)}
 .wdbf-ban span{flex:1}.wdbf-ban button{border:0;border-radius:8px;padding:9px 12px;background:#D03F65;color:#fff;font:600 14px Widiba,-apple-system,system-ui,sans-serif}.wdbf-ban .x{background:none;padding:6px;font-size:18px}`; document.head.appendChild(st); }
-function wdbSheet(file,token){
+function wdbSheet(file,token,files){
   wdbCss(); const r=reopenURL(token), bk=document.createElement('div'); bk.className='wdbf-bk';
   bk.innerHTML=`<div class="wdbf" role="dialog" aria-label="Salva o condividi"><h4>Salva o condividi il file</h4>
     <p>Questa app non permette di salvare i file dal suo browser interno. ${ANDR?'Copia il link, aprilo in Chrome (incollalo nella barra degli indirizzi): il file si prepara di nuovo e da lì puoi salvarlo o inviarlo.':'Apri la pagina nel browser del telefono: il file si prepara di nuovo e da lì puoi salvarlo o inviarlo.'}<br><span class="fn">${esc(file.name)}</span></p>
@@ -361,21 +361,21 @@ function wdbSheet(file,token){
     <button class="${ANDR?'p':'s'}" data-a="copy">Copia il link${ANDR?': poi incollalo in Chrome':' della pagina'}</button>
     <button class="s" data-a="view">Mostra qui il file</button>
     <button class="g" data-a="close">Annulla</button></div>`;
-  if(ANDR){ bk.querySelector('.wdbf').innerHTML=`<h4>Scarica il PDF</h4>
-    <p>Il browser di questa app non può salvare file, quindi il PDF si scarica dal browser del telefono (Chrome): si prepara di nuovo in pochi secondi.<br><b>Ho già copiato il link.</b> Tocca “Apri nel browser”; se non si apre, apri Chrome e incolla il link nella barra degli indirizzi.<br><span class="fn">${esc(file.name)}</span></p>
+  if(ANDR){ bk.querySelector('.wdbf').innerHTML=`<h4>Scarica il file</h4>
+    <p>Il browser di questa app non può salvare file, quindi il file si scarica dal browser del telefono (Chrome): si prepara di nuovo in pochi secondi.<br><b>Ho già copiato il link.</b> Tocca “Apri nel browser”; se non si apre, apri Chrome e incolla il link nella barra degli indirizzi.<br><span class="fn">${esc(file.name)}</span></p>
     <a class="p" target="_blank" rel="noopener" href="${esc(r.plain)}">Apri nel browser</a>
     <button class="s" data-a="copy">Copia di nuovo il link</button>
     <button class="g" data-a="close">Chiudi</button>`;
-    try{ navigator.clipboard.writeText(r.plain); }catch(err){} }
+    try{ navigator.clipboard.writeText(r.plain).catch(()=>{}); }catch(err){} }
   document.body.appendChild(bk);
   bk.addEventListener('click',async e=>{ const b=e.target.closest('[data-a]'); if(e.target===bk||(b&&b.dataset.a==='close')){ bk.remove(); return; } if(!b) return;
     if(b.dataset.a==='copy'){ try{ await navigator.clipboard.writeText(r.plain); b.textContent='Link copiato ✓'; }catch(err){ prompt('Copia questo link e aprilo nel browser:',r.plain); } }
-    if(b.dataset.a==='view'){ bk.remove(); dlFile(file); } });
+    if(b.dataset.a==='view'){ bk.remove(); (files||[file]).forEach(dlFile); } });
 }
 /* riapertura nel browser vero con #wdbdl=flyer:<materiale>:<chiave CF>: il flyer si rigenera e parte con un tocco */
 async function wdbPending(){
   const m=(location.hash+'&'+location.search).match(/wdbdl=([^&]+)/); if(!m) return;
-  const parts=decodeURIComponent(m[1]).split(':'); if(parts[0]!=='flyer') return; const id=parts[1], key=parts[2];
+  const parts=decodeURIComponent(m[1]).split(':'); if(parts[0]!=='flyer') return; const id=parts[1], key=parts[2], act=parts[3]||'pdf';
   wdbCss(); const ban=document.createElement('div'); ban.className='wdbf-ban';
   ban.innerHTML='<span>Il file che hai chiesto è pronto.</span><button data-go>Scarica</button><button class="x" aria-label="Chiudi">×</button>'; document.body.appendChild(ban);
   ban.addEventListener('click',async e=>{
@@ -384,14 +384,14 @@ async function wdbPending(){
     try{ const c=await loadAll(); const it=c.items[key], mt=allMats.find(x=>x.id===id);
       if(!it||!mt||pubState(mt,nowMs())!=='live') throw new Error('non disponibile');
       const pdf=await makePdf(mt,it.u.replace(/\/+$/,'')+'/'+mt.page,it.u);
-      const f=new File([pdf],mt.file+'.pdf',{type:'application/pdf'});
-      if(MOBILE&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f],title:f.name}); }catch(er){ if(er&&er.name!=='AbortError') dlFile(f); } } else dlFile(f);
+      let fl; if(act==='pdf') fl=[new File([pdf],mt.file+'.pdf',{type:'application/pdf'})]; else { const cv=await pdfToCanvases(pdf,2.2,0); fl=act==='long'?await pngLong(cv,mt):await pngPages(cv,mt); }
+      if(MOBILE&&navigator.share&&navigator.canShare&&navigator.canShare({files:fl})){ try{ await navigator.share({files:fl,title:fl[0].name}); }catch(er){ if(er&&er.name!=='AbortError') fl.forEach(dlFile); } } else fl.forEach(dlFile);
       ban.remove(); try{ history.replaceState(null,'',location.href.split('#')[0].split('?')[0]); }catch(er){}
     }catch(err){ sp.textContent='Materiale non più disponibile. Riapri la pagina e riprova.'; }
   });
 }
 window.addEventListener('load',()=>setTimeout(wdbPending,1200));
-$('bPdf').onclick = ()=> isPrint(cur.m) ? viewFile() : out([pdfFile()]);
+$('bPdf').onclick = ()=> isPrint(cur.m) ? viewFile() : saveOut([pdfFile()],'pdf');
 // SCARICA: iPhone → menu di condivisione (Salva su File). Android → download diretto (come la 1.5). Computer → download.
 $('bSave').onclick = ()=>{ const f=pdfFile(), tk='flyer:'+cur.m.id+':'+meKey;
   if(IOS) return wdbSave(f,tk);
@@ -400,11 +400,16 @@ $('bSave').onclick = ()=>{ const f=pdfFile(), tk='flyer:'+cur.m.id+':'+meKey;
     return wdbSheet(f,tk); }   // browser interno che blocca i download: passaggio al browser del telefono, con link già copiato
   return dlFile(f); };
 $('bShare').onclick = shareFile;
-$('bImgs').onclick = async ()=> out(await Promise.all(cur.cv.map(async(c,i)=>new File([await toBlob(c)],`${cur.m.file}_${i+1}.png`,{type:'image/png'}))));
-$('bLong').onclick = async ()=>{
-  const w=cur.cv[0].width, h=cur.cv.reduce((s,c)=>s+c.height,0), L=document.createElement('canvas'); L.width=w; L.height=h;
-  const x=L.getContext('2d'); let y=0; for(const c of cur.cv){ x.drawImage(c,0,y); y+=c.height; }
-  out([new File([await toBlob(L)],cur.m.file+'_unica.png',{type:'image/png'})]);
-};
+// Digitale: condivisione/salvataggio dei file. Se il browser dell'app non può né condividere né scaricare → passaggio al browser del telefono (stesso metodo della brochure)
+const NAMES={pdf:'PDF',imgs:'2 immagini',long:'immagine unica'};
+async function saveOut(files,act){
+  const can=navigator.canShare&&navigator.canShare({files});
+  if(!can&&(ANDR||INAPP)) return wdbSheet({name:cur.m.title+' · '+NAMES[act]},'flyer:'+cur.m.id+':'+meKey+':'+act,files);
+  return out(files); }
+const pngPages=async(cv,m)=>Promise.all(cv.map(async(c,i)=>new File([await toBlob(c)],`${m.file}_${i+1}.png`,{type:'image/png'})));
+const pngLong=async(cv,m)=>{ const w=cv[0].width, h=cv.reduce((t,c)=>t+c.height,0), L=document.createElement('canvas'); L.width=w; L.height=h;
+  const x=L.getContext('2d'); let y=0; for(const c of cv){ x.drawImage(c,0,y); y+=c.height; } return [new File([await toBlob(L)],m.file+'_unica.png',{type:'image/png'})]; };
+$('bImgs').onclick = async ()=> saveOut(await pngPages(cur.cv,cur.m),'imgs');
+$('bLong').onclick = async ()=> saveOut(await pngLong(cur.cv,cur.m),'long');
 setTimeout(()=>{ if($('splash').classList.contains('on')) show('home'); },1400);
 </script></body></html>
